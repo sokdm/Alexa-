@@ -1,4 +1,4 @@
-import { Schema, model, models, type Model, type Types } from "mongoose";
+import { Schema, model, models, type Types } from "mongoose";
 
 const productSchema = new Schema({
   slug: { type: String, required: true, unique: true, index: true },
@@ -66,12 +66,9 @@ export type Settings = { _id: Types.ObjectId; whatsappNumber: string; announceme
 export type OrderItem = { productId: string; sku: string; nameEs: string; nameEn: string; image: string | null; size: string | null; color: string | null; quantity: number; unitPriceCents: number; lineTotalCents: number };
 export type ProductImage = { url: string; publicId: string | null };
 
-function getModel<T>(name: string, schema: Schema): Model<T> {
-  return (models[name] as Model<T> | undefined) ?? model<T>(name, schema);
-}
-
-export const ProductModel = getModel<Product>("Product", productSchema);
-export const OrderModel = getModel<Order>("Order", orderSchema);
-export const AdminModel = getModel<Admin>("Admin", adminSchema);
-export const SettingsModel = getModel<Settings>("Settings", settingsSchema);
-export const NewsletterSubscriberModel = getModel("NewsletterSubscriber", newsletterSchema);
+// Avoid deeply inferred Mongoose model generics during Next's production typecheck.
+export const ProductModel = (models.Product ?? model("Product", productSchema)) as any;
+export const OrderModel = (models.Order ?? model("Order", orderSchema)) as any;
+export const AdminModel = (models.Admin ?? model("Admin", adminSchema)) as any;
+export const SettingsModel = (models.Settings ?? model("Settings", settingsSchema)) as any;
+export const NewsletterSubscriberModel = models.NewsletterSubscriber ?? model("NewsletterSubscriber", newsletterSchema);
