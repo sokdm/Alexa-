@@ -1,7 +1,8 @@
 import mongoose from "mongoose";
 
-const databaseUrl = process.env.MONGODB_URI;
-if (!databaseUrl) throw new Error("MONGODB_URI is required. Set it to your MongoDB Atlas connection string.");
+const configuredUrl = process.env.MONGODB_URI;
+if (!configuredUrl) throw new Error("MONGODB_URI is required. Set it to your MongoDB Atlas connection string.");
+const databaseUrl: string = configuredUrl;
 
 type CachedConnection = { connection: typeof mongoose | null; promise: Promise<typeof mongoose> | null };
 const globalForMongo = globalThis as typeof globalThis & { __tipicosMongo?: CachedConnection };

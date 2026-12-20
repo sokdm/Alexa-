@@ -63,7 +63,7 @@ export async function createOrderFromCheckout(
 ): Promise<{ order: Order; whatsappUrl: string; message: string }> {
   const ids = [...new Set(input.items.map((i) => i.productId))];
   await connectDb();
-  const rows = await ProductModel.find({ _id: { $in: ids } }).lean();
+  const rows: Product[] = await ProductModel.find({ _id: { $in: ids } }).lean();
   const byId = new Map(rows.map((row) => [String(row._id), row]));
 
   const items: OrderItem[] = input.items.map((line) => {

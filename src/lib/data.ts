@@ -48,7 +48,7 @@ export function toProductView(row: Product): ProductView {
 
 export async function listProducts(query: ProductQuery = {}): Promise<ProductView[]> {
   await connectDb();
-  const rows = await ProductModel.find(query.includeInactive ? {} : { active: true }).sort({ createdAt: -1 }).lean();
+  const rows: Product[] = await ProductModel.find(query.includeInactive ? {} : { active: true }).sort({ createdAt: -1 }).lean();
   let list = rows.map(toProductView);
 
   if (query.q) {
@@ -87,14 +87,14 @@ export async function listProducts(query: ProductQuery = {}): Promise<ProductVie
 
 export async function getProductBySlug(slug: string): Promise<ProductView | null> {
   await connectDb();
-  const row = await ProductModel.findOne({ slug }).lean();
+  const row: Product | null = await ProductModel.findOne({ slug }).lean();
   return row ? toProductView(row) : null;
 }
 
 export async function getProductById(id: string): Promise<ProductView | null> {
   await connectDb();
   if (!/^[a-f\d]{24}$/i.test(id)) return null;
-  const row = await ProductModel.findById(id).lean();
+  const row: Product | null = await ProductModel.findById(id).lean();
   return row ? toProductView(row) : null;
 }
 
@@ -137,6 +137,7 @@ export async function getSettings(): Promise<Settings> {
     whatsappNumber: digitsOnly(SITE.whatsappFallback),
     announcementEs: "",
     announcementEn: "",
+    createdAt: new Date(),
     updatedAt: new Date(),
   };
 }

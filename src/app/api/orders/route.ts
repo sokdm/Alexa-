@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectDb } from "@/db";
-import { OrderModel } from "@/db/schema";
+import { OrderModel, type Order } from "@/db/schema";
 import { CheckoutError, createOrderFromCheckout } from "@/lib/orders";
 import { apiError, requireAdmin, readJson } from "@/lib/api";
 import { checkoutSchema, issuesToFields } from "@/lib/validation";
@@ -13,7 +13,7 @@ export async function GET() {
   if (!session) return apiError("err.unauthorized", 401);
 
   await connectDb();
-  const rows = await OrderModel.find().sort({ createdAt: -1 }).limit(500).lean();
+  const rows: Order[] = await OrderModel.find().sort({ createdAt: -1 }).limit(500).lean();
   return NextResponse.json({
     orders: rows.map((order) => ({ ...order, id: String(order._id), createdAt: order.createdAt.toISOString() })),
   });
