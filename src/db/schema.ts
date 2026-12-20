@@ -1,4 +1,4 @@
-import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+import { Schema, model, models, type Model, type Types } from "mongoose";
 
 const productSchema = new Schema({
   slug: { type: String, required: true, unique: true, index: true },
@@ -50,11 +50,19 @@ const newsletterSchema = new Schema({
   locale: { type: String, default: "es" },
 }, { timestamps: { createdAt: true, updatedAt: false } });
 
-type MongoDocumentFields = { _id: { toString(): string }; createdAt: Date; updatedAt: Date };
-export type Product = InferSchemaType<typeof productSchema> & MongoDocumentFields;
-export type Order = InferSchemaType<typeof orderSchema> & Omit<MongoDocumentFields, "updatedAt">;
-export type Admin = InferSchemaType<typeof adminSchema> & MongoDocumentFields;
-export type Settings = InferSchemaType<typeof settingsSchema> & MongoDocumentFields;
+export type Product = {
+  _id: Types.ObjectId; slug: string; nameEs: string; nameEn: string; descriptionEs: string; descriptionEn: string;
+  category: string; priceCents: number; compareAtCents: number | null; sku: string; stockQuantity: number;
+  stockOverride: string; sizes: string[]; colors: string[]; images: ProductImage[]; featured: boolean; active: boolean;
+  createdAt: Date; updatedAt: Date;
+};
+export type Order = {
+  _id: Types.ObjectId; code: string; fullName: string; email: string; phone: string; address1: string; address2: string;
+  city: string; state: string; zip: string; country: string; notes: string; items: OrderItem[];
+  subtotalCents: number; totalCents: number; locale: string; createdAt: Date;
+};
+export type Admin = { _id: Types.ObjectId; email: string; passwordHash: string; createdAt: Date; updatedAt: Date };
+export type Settings = { _id: Types.ObjectId; whatsappNumber: string; announcementEs: string; announcementEn: string; createdAt: Date; updatedAt: Date };
 export type OrderItem = { productId: string; sku: string; nameEs: string; nameEn: string; image: string | null; size: string | null; color: string | null; quantity: number; unitPriceCents: number; lineTotalCents: number };
 export type ProductImage = { url: string; publicId: string | null };
 
