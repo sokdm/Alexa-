@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #fff9f2;
+  --color-ink: #1c0f16;
+  --color-magenta: #c8104d;
+  --color-turquoise: #0e9a97;
+  --color-violet: #7c2aed;
+  --color-gold: #d9a441;
+  --color-orange: #ff6b35;
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-poppins), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-ivory);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-magenta);
+  color: #ffffff;
+}
+
+/* Gold foil wordmark and accents */
+.text-gold-foil {
+  background-image: linear-gradient(120deg, #8a5d12 0%, #d9a441 22%, #fff1c2 40%, #d9a441 58%, #8a5d12 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: foil-shift 7s linear infinite;
+}
+
+@keyframes foil-shift {
+  to {
+    background-position: 220% center;
+  }
+}
+
+/* Woven textile backgrounds */
+.textile-stripes {
+  background-image:
+    repeating-linear-gradient(45deg, rgba(200, 16, 77, 0.06) 0 10px, transparent 10px 20px),
+    repeating-linear-gradient(-45deg, rgba(14, 154, 151, 0.06) 0 10px, transparent 10px 20px);
+}
+
+.textile-pattern {
+  background-image:
+    repeating-linear-gradient(0deg, rgba(217, 164, 65, 0.25) 0 2px, transparent 2px 14px),
+    repeating-linear-gradient(90deg, rgba(217, 164, 65, 0.25) 0 2px, transparent 2px 14px);
+}
+
+/* Marquee strip */
+.marquee-track {
+  animation: marquee 32s linear infinite;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .text-gold-foil {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
