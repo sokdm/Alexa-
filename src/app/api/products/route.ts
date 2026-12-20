@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { db } from "@/db";
-import { products } from "@/db/schema";
+import { connectDb } from "@/db";
+import { ProductModel } from "@/db/schema";
 import { listProducts, parseProductQuery, toProductView } from "@/lib/data";
 import { apiError, isUniqueViolation, productRowFromInput, readJson, requireAdmin, uniqueSlug } from "@/lib/api";
 import { issuesToFields, productSchema } from "@/lib/validation";
@@ -25,10 +25,8 @@ export async function POST(request: Request) {
 
   try {
     const slug = await uniqueSlug(parsed.data.nameEn || parsed.data.nameEs);
-    const [row] = await db
-      .insert(products)
-      .values({ ...productRowFromInput(parsed.data), slug })
-      .returning();
+    await connectDb();
+    const row = await ProductModel.create({ ...productRowFromInput(parsed.data), slug });
     return NextResponse.json({ product: toProductView(row) }, { status: 201 });
   } catch (error) {
     if (isUniqueViolation(error)) return apiError("err.invalid", 409, { sku: "err.invalid" });

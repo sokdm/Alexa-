@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
-import { db } from "@/db";
-import { admins } from "@/db/schema";
+import { connectDb } from "@/db";
+import { AdminModel } from "@/db/schema";
 import { ADMIN_COOKIE, adminCookieOptions, isAdminEmail, signAdminToken } from "@/lib/auth";
 import { apiError, isUniqueViolation, readJson } from "@/lib/api";
 import { issuesToFields, loginSchema } from "@/lib/validation";
@@ -19,21 +18,22 @@ export async function POST(request: Request) {
   const { email, password } = parsed.data;
   if (!isAdminEmail(email)) return apiError("err.loginFailed", 401);
 
-  const [existing] = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
+  await connectDb();
+  const existing = await AdminModel.findOne({ email: email.trim().toLowerCase() });
   let admin = existing;
   let created = false;
 
   if (!admin) {
-    const [anyAdmin] = await db.select({ id: admins.id }).from(admins).limit(1);
+    const anyAdmin = await AdminModel.exists({});
     if (anyAdmin) return apiError("err.loginFailed", 401);
 
     const passwordHash = await bcrypt.hash(password, 12);
     try {
-      [admin] = await db.insert(admins).values({ email, passwordHash }).returning();
+      admin = await AdminModel.create({ email, passwordHash });
       created = true;
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
-      const [raced] = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
+      const raced = await AdminModel.findOne({ email: email.trim().toLowerCase() });
       admin = raced;
     }
   }
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     if (!valid) return apiError("err.loginFailed", 401);
   }
 
-  const token = await signAdminToken({ id: admin.id, email: admin.email });
+  const token = await signAdminToken({ id: String(admin._id), email: admin.email });
   const response = NextResponse.json({ ok: true, email: admin.email, firstLogin: created });
   response.cookies.set(ADMIN_COOKIE, token, adminCookieOptions);
   return response;

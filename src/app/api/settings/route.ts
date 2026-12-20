@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { settings } from "@/db/schema";
+import { connectDb } from "@/db";
+import { SettingsModel } from "@/db/schema";
 import { getSettings } from "@/lib/data";
 import { apiError, readJson, requireAdmin } from "@/lib/api";
 import { issuesToFields, settingsSchema } from "@/lib/validation";
@@ -31,17 +30,16 @@ export async function PUT(request: Request) {
   const whatsappNumber = digitsOnly(parsed.data.whatsappNumber);
   if (whatsappNumber.length < 10) return apiError("err.invalid", 422, { whatsappNumber: "err.phone" });
 
-  await getSettings();
-  const [row] = await db
-    .update(settings)
-    .set({
+  await connectDb();
+  const row = await SettingsModel.findOneAndUpdate({}, {
+    $set: {
       whatsappNumber,
       announcementEs: parsed.data.announcementEs ?? "",
       announcementEn: parsed.data.announcementEn ?? "",
       updatedAt: new Date(),
-    })
-    .where(eq(settings.id, 1))
-    .returning();
+    },
+  }, { new: true, upsert: true, setDefaultsOnInsert: true });
+  if (!row) return apiError("err.server", 500);
 
   return NextResponse.json({ settings: publicSettings(row) });
 }

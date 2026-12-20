@@ -1,9 +1,8 @@
 // Server-only helpers shared by API route handlers.
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { products } from "@/db/schema";
+import { connectDb } from "@/db";
+import { ProductModel } from "@/db/schema";
 import { getAdminSession } from "@/lib/auth";
 import { slugify } from "@/lib/shared";
 import type { ProductInput } from "@/lib/validation";
@@ -27,7 +26,7 @@ export function requireAdmin() {
 export function isUniqueViolation(error: unknown): boolean {
   let current: unknown = error;
   for (let depth = 0; depth < 3 && current; depth++) {
-    if (typeof current === "object" && "code" in current && (current as { code?: unknown }).code === "23505") {
+    if (typeof current === "object" && "code" in current && (current as { code?: unknown }).code === 11000) {
       return true;
     }
     current = typeof current === "object" && current !== null && "cause" in current ? (current as { cause?: unknown }).cause : undefined;
@@ -60,11 +59,8 @@ export async function uniqueSlug(base: string): Promise<string> {
   const root = slugify(base) || "producto";
   for (let attempt = 0; attempt < 5; attempt++) {
     const candidate = attempt === 0 ? root : `${root}-${randomBytes(2).toString("hex")}`;
-    const [existing] = await db
-      .select({ id: products.id })
-      .from(products)
-      .where(eq(products.slug, candidate))
-      .limit(1);
+    await connectDb();
+    const existing = await ProductModel.exists({ slug: candidate });
     if (!existing) return candidate;
   }
   return `${root}-${randomBytes(4).toString("hex")}`;

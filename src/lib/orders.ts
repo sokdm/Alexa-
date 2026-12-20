@@ -1,9 +1,8 @@
 // Server-only checkout logic: validates the cart against live catalog data,
 // stores the order, and builds the WhatsApp message.
 import { randomBytes } from "crypto";
-import { inArray } from "drizzle-orm";
-import { db } from "@/db";
-import { orders, products, type OrderItem, type Order } from "@/db/schema";
+import { connectDb } from "@/db";
+import { OrderModel, ProductModel, type OrderItem, type Order } from "@/db/schema";
 import type { CheckoutInput } from "@/lib/validation";
 import { digitsOnly, formatMoney, getStockStatus, maxPurchaseQuantity, sizeLabel, SITE } from "@/lib/shared";
 import { getSettings } from "@/lib/data";
@@ -63,8 +62,9 @@ export async function createOrderFromCheckout(
   input: CheckoutInput,
 ): Promise<{ order: Order; whatsappUrl: string; message: string }> {
   const ids = [...new Set(input.items.map((i) => i.productId))];
-  const rows = await db.select().from(products).where(inArray(products.id, ids));
-  const byId = new Map(rows.map((row) => [row.id, row]));
+  await connectDb();
+  const rows = await ProductModel.find({ _id: { $in: ids } }).lean();
+  const byId = new Map(rows.map((row) => [String(row._id), row]));
 
   const items: OrderItem[] = input.items.map((line) => {
     const product = byId.get(line.productId);
@@ -81,7 +81,7 @@ export async function createOrderFromCheckout(
 
     const images = (product.images ?? []) as Array<{ url: string }>;
     return {
-      productId: product.id,
+      productId: String(product._id),
       sku: product.sku,
       nameEs: product.nameEs,
       nameEn: product.nameEn,
@@ -101,9 +101,7 @@ export async function createOrderFromCheckout(
   const code = orderCode();
   const message = buildWhatsAppMessage({ code, customer, items, totalCents: subtotalCents });
 
-  const [order] = await db
-    .insert(orders)
-    .values({
+  const order = await OrderModel.create({
       code,
       fullName: customer.fullName,
       email: customer.email,
@@ -119,8 +117,7 @@ export async function createOrderFromCheckout(
       subtotalCents,
       totalCents: subtotalCents,
       locale: input.locale,
-    })
-    .returning();
+    });
 
   return { order, whatsappUrl: buildWhatsAppUrl(number, message), message };
 }

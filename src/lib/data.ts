@@ -1,7 +1,6 @@
 // Server-only data access: product queries, filters, and store settings.
-import { and, asc, desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { products, settings, type Product, type Settings } from "@/db/schema";
+import { connectDb } from "@/db";
+import { ProductModel, SettingsModel, type Product, type Settings } from "@/db/schema";
 import {
   digitsOnly,
   getStockStatus,
@@ -25,7 +24,7 @@ export type ProductQuery = {
 export function toProductView(row: Product): ProductView {
   const stockOverride = row.stockOverride as StockOverride;
   return {
-    id: row.id,
+    id: String(row._id),
     slug: row.slug,
     nameEs: row.nameEs,
     nameEn: row.nameEn,
@@ -48,10 +47,9 @@ export function toProductView(row: Product): ProductView {
 }
 
 export async function listProducts(query: ProductQuery = {}): Promise<ProductView[]> {
-  const rows = await db.select().from(products).orderBy(desc(products.createdAt));
+  await connectDb();
+  const rows = await ProductModel.find(query.includeInactive ? {} : { active: true }).sort({ createdAt: -1 }).lean();
   let list = rows.map(toProductView);
-
-  if (!query.includeInactive) list = list.filter((p) => p.active);
 
   if (query.q) {
     const needle = normalizeText(query.q);
@@ -88,12 +86,15 @@ export async function listProducts(query: ProductQuery = {}): Promise<ProductVie
 }
 
 export async function getProductBySlug(slug: string): Promise<ProductView | null> {
-  const [row] = await db.select().from(products).where(eq(products.slug, slug)).limit(1);
+  await connectDb();
+  const row = await ProductModel.findOne({ slug }).lean();
   return row ? toProductView(row) : null;
 }
 
 export async function getProductById(id: string): Promise<ProductView | null> {
-  const [row] = await db.select().from(products).where(eq(products.id, id)).limit(1);
+  await connectDb();
+  if (!/^[a-f\d]{24}$/i.test(id)) return null;
+  const row = await ProductModel.findById(id).lean();
   return row ? toProductView(row) : null;
 }
 
@@ -125,21 +126,14 @@ export function parseProductQuery(params: Record<string, string | string[] | und
 
 export async function getSettings(): Promise<Settings> {
   try {
-    const [existing] = await db.select().from(settings).where(eq(settings.id, 1)).limit(1);
-    if (existing) return existing;
-    const [created] = await db
-      .insert(settings)
-      .values({ id: 1, whatsappNumber: digitsOnly(SITE.whatsappFallback) })
-      .onConflictDoNothing()
-      .returning();
-    if (created) return created;
-    const [again] = await db.select().from(settings).where(eq(settings.id, 1)).limit(1);
-    if (again) return again;
+    await connectDb();
+    const existing = await SettingsModel.findOneAndUpdate({}, { $setOnInsert: { whatsappNumber: digitsOnly(SITE.whatsappFallback) } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+    if (existing) return { ...existing.toObject(), id: 1 } as unknown as Settings;
   } catch {
     // Fall through to defaults so public pages still render if the database is unavailable.
   }
   return {
-    id: 1,
+    _id: "defaults" as unknown as Settings["_id"],
     whatsappNumber: digitsOnly(SITE.whatsappFallback),
     announcementEs: "",
     announcementEn: "",
@@ -147,4 +141,3 @@ export async function getSettings(): Promise<Settings> {
   };
 }
 
-export { and, asc };

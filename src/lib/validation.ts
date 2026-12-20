@@ -68,7 +68,7 @@ export const checkoutSchema = z.object({
   items: z
     .array(
       z.object({
-        productId: z.string().uuid("err.invalid"),
+        productId: z.string().regex(/^[a-f\d]{24}$/i, "err.invalid"),
         size: z.string().max(20).nullable().optional(),
         color: z.string().max(40).nullable().optional(),
         quantity: z.number().int().min(1, "err.quantity").max(99, "err.quantity"),

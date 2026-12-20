@@ -1,95 +1,69 @@
-import { sql } from "drizzle-orm";
-import {
-  boolean,
-  integer,
-  jsonb,
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
+const productSchema = new Schema({
+  slug: { type: String, required: true, unique: true, index: true },
+  nameEs: { type: String, required: true },
+  nameEn: { type: String, required: true },
+  descriptionEs: { type: String, default: "" },
+  descriptionEn: { type: String, default: "" },
+  category: { type: String, required: true, index: true },
+  priceCents: { type: Number, required: true },
+  compareAtCents: { type: Number, default: null },
+  sku: { type: String, required: true, unique: true },
+  stockQuantity: { type: Number, default: 0 },
+  stockOverride: { type: String, enum: ["auto", "in_stock", "low_stock", "out_of_stock"], default: "auto" },
+  sizes: { type: [String], default: [] },
+  colors: { type: [String], default: [] },
+  images: { type: [{ url: { type: String, required: true }, publicId: { type: String, default: null } }], default: [] },
+  featured: { type: Boolean, default: false },
+  active: { type: Boolean, default: true, index: true },
+}, { timestamps: true });
+
+const orderItemSchema = new Schema({
+  productId: { type: String, required: true }, sku: { type: String, required: true },
+  nameEs: { type: String, required: true }, nameEn: { type: String, required: true },
+  image: { type: String, default: null }, size: { type: String, default: null }, color: { type: String, default: null },
+  quantity: { type: Number, required: true }, unitPriceCents: { type: Number, required: true }, lineTotalCents: { type: Number, required: true },
+}, { _id: false });
+
+const orderSchema = new Schema({
+  code: { type: String, required: true, unique: true, index: true }, fullName: { type: String, required: true },
+  email: { type: String, required: true }, phone: { type: String, required: true }, address1: { type: String, required: true },
+  address2: { type: String, default: "" }, city: { type: String, required: true }, state: { type: String, required: true },
+  zip: { type: String, required: true }, country: { type: String, required: true }, notes: { type: String, default: "" },
+  items: { type: [orderItemSchema], required: true }, subtotalCents: { type: Number, required: true },
+  totalCents: { type: Number, required: true }, locale: { type: String, default: "es" },
+}, { timestamps: { createdAt: true, updatedAt: false } });
+
+const adminSchema = new Schema({
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  passwordHash: { type: String, required: true },
+}, { timestamps: true });
+
+const settingsSchema = new Schema({
+  whatsappNumber: { type: String, required: true, default: "12524238075" },
+  announcementEs: { type: String, default: "" }, announcementEn: { type: String, default: "" },
+}, { timestamps: true });
+
+const newsletterSchema = new Schema({
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  locale: { type: String, default: "es" },
+}, { timestamps: { createdAt: true, updatedAt: false } });
+
+type MongoDocumentFields = { _id: { toString(): string }; createdAt: Date; updatedAt: Date };
+export type Product = InferSchemaType<typeof productSchema> & MongoDocumentFields;
+export type Order = InferSchemaType<typeof orderSchema> & Omit<MongoDocumentFields, "updatedAt">;
+export type Admin = InferSchemaType<typeof adminSchema> & MongoDocumentFields;
+export type Settings = InferSchemaType<typeof settingsSchema> & MongoDocumentFields;
+export type OrderItem = { productId: string; sku: string; nameEs: string; nameEn: string; image: string | null; size: string | null; color: string | null; quantity: number; unitPriceCents: number; lineTotalCents: number };
 export type ProductImage = { url: string; publicId: string | null };
 
-export type OrderItem = {
-  productId: string;
-  sku: string;
-  nameEs: string;
-  nameEn: string;
-  image: string | null;
-  size: string | null;
-  color: string | null;
-  quantity: number;
-  unitPriceCents: number;
-  lineTotalCents: number;
-};
+function getModel<T>(name: string, schema: Schema): Model<T> {
+  return (models[name] as Model<T> | undefined) ?? model<T>(name, schema);
+}
 
-export const products = pgTable("products", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  slug: text("slug").notNull().unique(),
-  nameEs: text("name_es").notNull(),
-  nameEn: text("name_en").notNull(),
-  descriptionEs: text("description_es").notNull().default(""),
-  descriptionEn: text("description_en").notNull().default(""),
-  category: text("category").notNull(),
-  priceCents: integer("price_cents").notNull(),
-  compareAtCents: integer("compare_at_cents"),
-  sku: text("sku").notNull().unique(),
-  stockQuantity: integer("stock_quantity").notNull().default(0),
-  stockOverride: text("stock_override").notNull().default("auto"),
-  sizes: jsonb("sizes").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
-  colors: jsonb("colors").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
-  images: jsonb("images").$type<ProductImage[]>().notNull().default(sql`'[]'::jsonb`),
-  featured: boolean("featured").notNull().default(false),
-  active: boolean("active").notNull().default(true),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-export const admins = pgTable("admins", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  email: text("email").notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-export const orders = pgTable("orders", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  code: text("code").notNull().unique(),
-  fullName: text("full_name").notNull(),
-  email: text("email").notNull(),
-  phone: text("phone").notNull(),
-  address1: text("address1").notNull(),
-  address2: text("address2").notNull().default(""),
-  city: text("city").notNull(),
-  state: text("state").notNull(),
-  zip: text("zip").notNull(),
-  country: text("country").notNull(),
-  notes: text("notes").notNull().default(""),
-  items: jsonb("items").$type<OrderItem[]>().notNull(),
-  subtotalCents: integer("subtotal_cents").notNull(),
-  totalCents: integer("total_cents").notNull(),
-  locale: text("locale").notNull().default("es"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-export const settings = pgTable("settings", {
-  id: integer("id").primaryKey().default(1),
-  whatsappNumber: text("whatsapp_number").notNull().default("12524238075"),
-  announcementEs: text("announcement_es").notNull().default(""),
-  announcementEn: text("announcement_en").notNull().default(""),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-export const newsletterSubscribers = pgTable("newsletter_subscribers", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  email: text("email").notNull().unique(),
-  locale: text("locale").notNull().default("es"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-export type Product = typeof products.$inferSelect;
-export type Admin = typeof admins.$inferSelect;
-export type Order = typeof orders.$inferSelect;
-export type Settings = typeof settings.$inferSelect;
+export const ProductModel = getModel<Product>("Product", productSchema);
+export const OrderModel = getModel<Order>("Order", orderSchema);
+export const AdminModel = getModel<Admin>("Admin", adminSchema);
+export const SettingsModel = getModel<Settings>("Settings", settingsSchema);
+export const NewsletterSubscriberModel = getModel("NewsletterSubscriber", newsletterSchema);

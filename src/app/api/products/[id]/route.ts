@@ -1,9 +1,8 @@
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/db";
-import { products } from "@/db/schema";
+import { connectDb } from "@/db";
+import { ProductModel } from "@/db/schema";
 import { getProductById, toProductView } from "@/lib/data";
 import {
   apiError,
@@ -18,7 +17,7 @@ import { issuesToFields, productSchema } from "@/lib/validation";
 export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ id: string }> };
-const idSchema = z.string().uuid();
+const idSchema = z.string().regex(/^[a-f\d]{24}$/i);
 
 export async function GET(_request: Request, { params }: Context) {
   const { id } = await params;
@@ -44,11 +43,8 @@ export async function PUT(request: Request, { params }: Context) {
   if (!parsed.success) return apiError("err.invalid", 422, issuesToFields(parsed.error.issues));
 
   try {
-    const [row] = await db
-      .update(products)
-      .set(productRowFromInput(parsed.data))
-      .where(eq(products.id, id))
-      .returning();
+    await connectDb();
+    const row = await ProductModel.findByIdAndUpdate(id, productRowFromInput(parsed.data), { new: true, runValidators: true });
     if (!row) return apiError("err.notFound", 404);
     return NextResponse.json({ product: toProductView(row) });
   } catch (error) {
@@ -64,7 +60,8 @@ export async function DELETE(_request: Request, { params }: Context) {
   const { id } = await params;
   if (!idSchema.safeParse(id).success) return apiError("err.notFound", 404);
 
-  const [deleted] = await db.delete(products).where(eq(products.id, id)).returning({ id: products.id });
+  await connectDb();
+  const deleted = await ProductModel.findByIdAndDelete(id);
   if (!deleted) return apiError("err.notFound", 404);
   return NextResponse.json({ ok: true });
 }
@@ -77,15 +74,14 @@ export async function POST(_request: Request, { params }: Context) {
   const { id } = await params;
   if (!idSchema.safeParse(id).success) return apiError("err.notFound", 404);
 
-  const [source] = await db.select().from(products).where(eq(products.id, id)).limit(1);
+  await connectDb();
+  const source = await ProductModel.findById(id);
   if (!source) return apiError("err.notFound", 404);
 
   const suffix = randomBytes(2).toString("hex").toUpperCase();
   const slug = await uniqueSlug(`${source.slug}-copy`);
   try {
-    const [row] = await db
-      .insert(products)
-      .values({
+    const row = await ProductModel.create({
         slug,
         sku: `${source.sku}-COPY-${suffix}`,
         nameEs: `${source.nameEs} (copia)`,
@@ -102,8 +98,7 @@ export async function POST(_request: Request, { params }: Context) {
         images: source.images,
         featured: false,
         active: false,
-      })
-      .returning();
+      });
     return NextResponse.json({ product: toProductView(row) }, { status: 201 });
   } catch (error) {
     if (isUniqueViolation(error)) return apiError("err.invalid", 409);

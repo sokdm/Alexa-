@@ -1,8 +1,7 @@
 // Seeds the store with bilingual sample products and default settings.
 // Run with: npx tsx --env-file=.env src/db/seed.ts   (add --force to replace existing products)
-import { count } from "drizzle-orm";
-import { db, pool } from "./index";
-import { products, settings } from "./schema";
+import { connectDb } from "./index";
+import { ProductModel, SettingsModel } from "./schema";
 
 const px = (id: number, ext: "jpeg" | "png" = "jpeg") =>
   `https://images.pexels.com/photos/${id}/pexels-photo-${id}.${ext}?auto=compress&cs=tinysrgb&fit=crop&h=1200&w=800`;
@@ -285,12 +284,13 @@ const SEED: SeedProduct[] = [
 
 async function main() {
   const force = process.argv.includes("--force");
-  const [{ value: existing }] = await db.select({ value: count() }).from(products);
+  await connectDb();
+  const existing = await ProductModel.countDocuments();
 
   if (existing > 0 && !force) {
     console.log(`Products already present (${existing}). Re-run with --force to replace them.`);
   } else {
-    if (force) await db.delete(products);
+    if (force) await ProductModel.deleteMany({});
     const rows = SEED.map((item) => ({
       slug: item.slug,
       sku: item.sku,
@@ -309,26 +309,20 @@ async function main() {
       featured: item.featured,
       active: true,
     }));
-    await db.insert(products).values(rows);
+    await ProductModel.insertMany(rows);
     console.log(`Seeded ${rows.length} products.`);
   }
 
-  await db
-    .insert(settings)
-    .values({
-      id: 1,
+  await SettingsModel.updateOne({}, { $setOnInsert: {
       whatsappNumber: "12524238075",
       announcementEs: "Envíos a todo USA · Confirma tu pedido por WhatsApp",
       announcementEn: "Shipping across the USA · Confirm your order on WhatsApp",
-    })
-    .onConflictDoNothing();
+    } }, { upsert: true });
   console.log("Store settings ready.");
 
-  await pool.end();
 }
 
 main().catch(async (error) => {
   console.error(error);
-  await pool.end();
   process.exit(1);
 });
