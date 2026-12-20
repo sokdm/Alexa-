@@ -19,3 +19,9 @@ export async function connectDb() {
     throw error;
   }
 }
+
+export async function disconnectDb() {
+  await mongoose.disconnect();
+  cached.connection = null;
+  cached.promise = null;
+}

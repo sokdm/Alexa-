@@ -1,6 +1,6 @@
 // Seeds the store with bilingual sample products and default settings.
 // Run with: npx tsx --env-file=.env src/db/seed.ts   (add --force to replace existing products)
-import { connectDb } from "./index";
+import { connectDb, disconnectDb } from "./index";
 import { ProductModel, SettingsModel } from "./schema";
 
 const px = (id: number, ext: "jpeg" | "png" = "jpeg") =>
@@ -322,7 +322,9 @@ async function main() {
 
 }
 
-main().catch(async (error) => {
-  console.error(error);
-  process.exit(1);
-});
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(disconnectDb);

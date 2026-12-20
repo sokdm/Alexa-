@@ -2,7 +2,7 @@
 // stores the order, and builds the WhatsApp message.
 import { randomBytes } from "crypto";
 import { connectDb } from "@/db";
-import { OrderModel, ProductModel, type OrderItem, type Order } from "@/db/schema";
+import { OrderModel, ProductModel, type OrderItem, type Order, type Product } from "@/db/schema";
 import type { CheckoutInput } from "@/lib/validation";
 import { digitsOnly, formatMoney, getStockStatus, maxPurchaseQuantity, sizeLabel, SITE } from "@/lib/shared";
 import { getSettings } from "@/lib/data";
