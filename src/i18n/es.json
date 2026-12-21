@@ -451,8 +451,6 @@
       "newPassword": "Nueva contraseña",
       "changePassword": "Actualizar contraseña",
       "changing": "Actualizando...",
-      "resetTitle": "¿Quieres restablecer la contraseña?",
-      "resetText": "Elimina el registro del administrador en la base de datos (tabla admins) con: DELETE FROM admins; El siguiente inicio de sesión con el correo ADMIN_EMAIL creará una contraseña nueva.",
       "loading": "Cargando configuración..."
     }
   }

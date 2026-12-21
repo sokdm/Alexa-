@@ -451,8 +451,6 @@
       "newPassword": "New password",
       "changePassword": "Update password",
       "changing": "Updating...",
-      "resetTitle": "Want to reset the password?",
-      "resetText": "Delete the admin record from the database (admins table) with: DELETE FROM admins; The next sign-in with the ADMIN_EMAIL address will create a new password.",
       "loading": "Loading settings..."
     }
   }

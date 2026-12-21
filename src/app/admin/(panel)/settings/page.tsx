@@ -1,6 +1,6 @@
 "use client";
 
-// Settings: WhatsApp number, store announcement, password change, and the reset note.
+// Settings: WhatsApp number, store announcement, and password change.
 import { useEffect, useState, type FormEvent } from "react";
 import { useI18n } from "@/i18n";
 import { useToast } from "@/components/providers";
@@ -192,10 +192,6 @@ export default function SettingsPage() {
         </button>
       </form>
 
-      <div className="rounded-[1.75rem] border border-gold/40 bg-gold/10 p-6 md:p-8">
-        <h2 className="font-display text-xl text-ink">{t("admin.settings.resetTitle")}</h2>
-        <p className="mt-3 text-sm leading-relaxed text-ink/75">{t("admin.settings.resetText")}</p>
-      </div>
     </div>
   );
 }
