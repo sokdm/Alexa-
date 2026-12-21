@@ -1,9 +1,9 @@
 "use client";
 
-// Admin sign-in. The first sign-in with ADMIN_EMAIL sets the permanent password.
+// Admin sign-in and one-time verified setup for the first administrator.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Lock } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { Logo, buttonClass } from "@/components/ui";
@@ -21,6 +21,18 @@ export default function AdminLoginPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [setupRequired, setSetupRequired] = useState(false);
+  const [setupChecked, setSetupChecked] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
+  const [code, setCode] = useState("");
+
+  useEffect(() => {
+    fetch("/api/auth/setup-status")
+      .then((response) => response.json())
+      .then((data: { setupRequired?: boolean }) => setSetupRequired(Boolean(data.setupRequired)))
+      .catch(() => setFormError("err.server"))
+      .finally(() => setSetupChecked(true));
+  }, []);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -39,14 +51,19 @@ export default function AdminLoginPage() {
     setFormError(null);
     setBusy(true);
     try {
-      const response = await fetch("/api/auth/login", {
+      const response = await fetch(setupRequired ? (codeSent ? "/api/auth/verify-code" : "/api/auth/request-code") : "/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parsed.data),
+        body: JSON.stringify(codeSent ? { email: parsed.data.email, code } : parsed.data),
       });
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) {
         setFormError(data.error ?? "err.server");
+        setBusy(false);
+        return;
+      }
+      if (setupRequired && !codeSent) {
+        setCodeSent(true);
         setBusy(false);
         return;
       }
@@ -108,15 +125,22 @@ export default function AdminLoginPage() {
             </p>
           ) : null}
 
-          <button type="submit" disabled={busy} className={cn(buttonClass("primary", "lg"), "w-full")}>
+          <button type="submit" disabled={busy || !setupChecked} className={cn(buttonClass("primary", "lg"), "w-full")}>
             <Lock size={16} aria-hidden="true" />
-            {busy ? t("admin.login.submitting") : t("admin.login.submit")}
+            {busy ? t("admin.login.submitting") : setupRequired ? (codeSent ? t("admin.login.verifyCode") : t("admin.login.sendCode")) : t("admin.login.submit")}
           </button>
 
-          <div className="rounded-2xl border border-gold/20 bg-gold/5 p-4 text-sm leading-relaxed text-ivory/70">
+          {setupRequired && codeSent ? (
+            <div className="space-y-2">
+              <label htmlFor="admin-code" className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ivory/60">{t("admin.login.code")}</label>
+              <input id="admin-code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} className={cn(inputClass, "border-white/15 bg-white text-ink")} />
+            </div>
+          ) : null}
+
+          {setupRequired ? <div className="rounded-2xl border border-gold/20 bg-gold/5 p-4 text-sm leading-relaxed text-ivory/70">
             <p className="font-semibold text-gold">{t("admin.login.firstTimeTitle")}</p>
-            <p className="mt-1">{t("admin.login.firstTimeText")}</p>
-          </div>
+            <p className="mt-1">{t(codeSent ? "admin.login.codeSentText" : "admin.login.firstTimeText")}</p>
+          </div> : null}
         </form>
 
         <Link href="/" className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-ivory/60 transition hover:text-gold">

@@ -86,6 +86,12 @@ export const loginSchema = z.object({
   password: z.string().min(8, "err.passwordMin").max(200, "err.tooLong"),
 });
 
+export const adminOtpRequestSchema = loginSchema;
+export const adminOtpVerifySchema = z.object({
+  email: z.string().trim().toLowerCase().email("err.email"),
+  code: z.string().regex(/^\d{6}$/, "err.invalid"),
+});
+
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, "err.required").max(200, "err.tooLong"),
   newPassword: z.string().min(8, "err.passwordMin").max(200, "err.tooLong"),
