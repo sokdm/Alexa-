@@ -13,8 +13,6 @@ export async function POST(request: Request) {
   if (!parsed.success) return apiError("err.invalid", 422, issuesToFields(parsed.error.issues));
 
   await connectDb();
-  if (await AdminModel.exists({ emailVerified: true })) return apiError("err.loginFailed", 409);
-
   const pending = await AdminOtpModel.findOne({ email: parsed.data.email });
   if (!pending || pending.expiresAt.getTime() < Date.now() || pending.attempts >= 5) {
     return apiError("err.otpInvalid", 401);
@@ -27,15 +25,23 @@ export async function POST(request: Request) {
 
   let admin;
   try {
-    const unverifiedAdmin = await AdminModel.findOneAndUpdate(
-      { emailVerified: { $ne: true } },
-      { $set: { role: "admin", email: pending.email, passwordHash: pending.passwordHash, emailVerified: true } },
-      { new: true },
-    );
-    if (unverifiedAdmin) {
-      admin = unverifiedAdmin;
+    const verifiedAdmin = await AdminModel.findOne({ emailVerified: true });
+    if (verifiedAdmin) {
+      if (verifiedAdmin.email !== pending.email) return apiError("err.loginFailed", 409);
+      verifiedAdmin.passwordHash = pending.passwordHash;
+      await verifiedAdmin.save();
+      admin = verifiedAdmin;
     } else {
-      admin = await AdminModel.create({ email: pending.email, passwordHash: pending.passwordHash, emailVerified: true });
+      const unverifiedAdmin = await AdminModel.findOneAndUpdate(
+        { emailVerified: { $ne: true } },
+        { $set: { role: "admin", email: pending.email, passwordHash: pending.passwordHash, emailVerified: true } },
+        { new: true },
+      );
+      if (unverifiedAdmin) {
+        admin = unverifiedAdmin;
+      } else {
+        admin = await AdminModel.create({ email: pending.email, passwordHash: pending.passwordHash, emailVerified: true });
+      }
     }
     await AdminOtpModel.deleteOne({ _id: pending._id });
   } catch (error) {

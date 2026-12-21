@@ -25,6 +25,7 @@ export default function AdminLoginPage() {
   const [setupChecked, setSetupChecked] = useState(false);
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
+  const [resetMode, setResetMode] = useState(false);
 
   useEffect(() => {
     fetch("/api/auth/setup-status")
@@ -51,7 +52,8 @@ export default function AdminLoginPage() {
     setFormError(null);
     setBusy(true);
     try {
-      const response = await fetch(setupRequired ? (codeSent ? "/api/auth/verify-code" : "/api/auth/request-code") : "/api/auth/login", {
+      const needsOtp = setupRequired || resetMode;
+      const response = await fetch(needsOtp ? (codeSent ? "/api/auth/verify-code" : "/api/auth/request-code") : "/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(codeSent ? { email: parsed.data.email, code } : parsed.data),
@@ -62,7 +64,7 @@ export default function AdminLoginPage() {
         setBusy(false);
         return;
       }
-      if (setupRequired && !codeSent) {
+      if (needsOtp && !codeSent) {
         setCodeSent(true);
         setBusy(false);
         return;
@@ -127,19 +129,25 @@ export default function AdminLoginPage() {
 
           <button type="submit" disabled={busy || !setupChecked} className={cn(buttonClass("primary", "lg"), "w-full")}>
             <Lock size={16} aria-hidden="true" />
-            {busy ? t("admin.login.submitting") : setupRequired ? (codeSent ? t("admin.login.verifyCode") : t("admin.login.sendCode")) : t("admin.login.submit")}
+            {busy ? t("admin.login.submitting") : setupRequired || resetMode ? (codeSent ? t("admin.login.verifyCode") : t("admin.login.sendCode")) : t("admin.login.submit")}
           </button>
 
-          {setupRequired && codeSent ? (
+          {!setupRequired && !resetMode ? (
+            <button type="button" onClick={() => { setResetMode(true); setFormError(null); }} className="w-full text-sm font-semibold text-gold hover:text-ivory">
+              {t("admin.login.forgotPassword")}
+            </button>
+          ) : null}
+
+          {(setupRequired || resetMode) && codeSent ? (
             <div className="space-y-2">
               <label htmlFor="admin-code" className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ivory/60">{t("admin.login.code")}</label>
               <input id="admin-code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} className={cn(inputClass, "border-white/15 bg-white text-ink")} />
             </div>
           ) : null}
 
-          {setupRequired ? <div className="rounded-2xl border border-gold/20 bg-gold/5 p-4 text-sm leading-relaxed text-ivory/70">
+          {setupRequired || resetMode ? <div className="rounded-2xl border border-gold/20 bg-gold/5 p-4 text-sm leading-relaxed text-ivory/70">
             <p className="font-semibold text-gold">{t("admin.login.firstTimeTitle")}</p>
-            <p className="mt-1">{t(codeSent ? "admin.login.codeSentText" : "admin.login.firstTimeText")}</p>
+            <p className="mt-1">{t(codeSent ? "admin.login.codeSentText" : resetMode ? "admin.login.resetText" : "admin.login.firstTimeText")}</p>
           </div> : null}
         </form>
 

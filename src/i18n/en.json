@@ -314,6 +314,8 @@
       "verifyCode": "Verify and create admin",
       "code": "Email verification code",
       "codeSentText": "Enter the 6-digit code sent to your email. Your password will be saved after verification.",
+      "forgotPassword": "Forgot your password? Reset it by email",
+      "resetText": "Enter your admin email and a new password. We will send a code to the email already on the admin account.",
       "submitting": "Verifying...",
       "firstTimeTitle": "First time here?",
       "firstTimeText": "Choose your admin email and password. We will email a 6-digit code to verify the address before saving your login.",

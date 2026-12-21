@@ -14,9 +14,9 @@ export async function POST(request: Request) {
   if (!parsed.success) return apiError("err.invalid", 422, issuesToFields(parsed.error.issues));
 
   await connectDb();
-  if (await AdminModel.exists({ emailVerified: true })) return apiError("err.loginFailed", 409);
-
   const email = parsed.data.email;
+  const verifiedAdmin = await AdminModel.findOne({ emailVerified: true });
+  if (verifiedAdmin && verifiedAdmin.email !== email) return apiError("err.loginFailed", 409);
   const pending = await AdminOtpModel.findOne({ email });
   if (pending && Date.now() - pending.lastSentAt.getTime() < 60_000) {
     return apiError("err.otpWait", 429);

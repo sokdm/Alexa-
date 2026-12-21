@@ -314,6 +314,8 @@
       "verifyCode": "Verificar y crear administrador",
       "code": "Código de verificación",
       "codeSentText": "Ingresa el código de 6 dígitos que enviamos a tu correo. La contraseña se guardará después de verificarlo.",
+      "forgotPassword": "¿Olvidaste tu contraseña? Restablécela por correo",
+      "resetText": "Ingresa tu correo de administrador y una contraseña nueva. Enviaremos un código al correo registrado en la cuenta.",
       "submitting": "Verificando...",
       "firstTimeTitle": "¿Primera vez?",
       "firstTimeText": "Elige tu correo y contraseña de administrador. Enviaremos un código de 6 dígitos para verificar el correo antes de guardar el acceso.",
