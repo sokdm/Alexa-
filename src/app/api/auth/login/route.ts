@@ -8,16 +8,28 @@ import { issuesToFields, loginSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-// After one-time email verification, admin logins use the saved email/password only.
+// Render environment credentials are the source of truth. Each successful sign-in
+// also keeps the password hash in MongoDB for the admin account record.
 export async function POST(request: Request) {
   const parsed = loginSchema.safeParse(await readJson(request));
   if (!parsed.success) return apiError("err.invalid", 422, issuesToFields(parsed.error.issues));
 
-  await connectDb();
-  const admin = await AdminModel.findOne({ email: parsed.data.email, emailVerified: true });
-  if (!admin || !(await bcrypt.compare(parsed.data.password, admin.passwordHash))) {
+  const configuredEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const configuredPassword = process.env.ADMIN_PASSWORD;
+  if (!configuredEmail || !configuredPassword || configuredPassword.length < 8) {
+    return apiError("err.adminAuthNotConfigured", 503);
+  }
+  if (parsed.data.email !== configuredEmail || parsed.data.password !== configuredPassword) {
     return apiError("err.loginFailed", 401);
   }
+
+  await connectDb();
+  const passwordHash = await bcrypt.hash(configuredPassword, 12);
+  const admin = await AdminModel.findOneAndUpdate(
+    { role: "admin" },
+    { $set: { email: configuredEmail, passwordHash, emailVerified: true } },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
+  );
 
   const token = await signAdminToken({ id: String(admin._id), email: admin.email });
   const response = NextResponse.json({ ok: true, email: admin.email });

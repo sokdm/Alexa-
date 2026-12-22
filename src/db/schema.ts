@@ -42,16 +42,6 @@ const adminSchema = new Schema({
   emailVerified: { type: Boolean, default: false },
 }, { timestamps: true });
 
-const adminOtpSchema = new Schema({
-  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  passwordHash: { type: String, required: true },
-  codeHash: { type: String, required: true },
-  expiresAt: { type: Date, required: true },
-  lastSentAt: { type: Date, required: true },
-  attempts: { type: Number, default: 0 },
-}, { timestamps: true });
-adminOtpSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
-
 const settingsSchema = new Schema({
   whatsappNumber: { type: String, required: true, default: "12524238075" },
   announcementEs: { type: String, default: "" }, announcementEn: { type: String, default: "" },
@@ -82,6 +72,5 @@ export type ProductImage = { url: string; publicId: string | null };
 export const ProductModel = (models.Product ?? model("Product", productSchema)) as any;
 export const OrderModel = (models.Order ?? model("Order", orderSchema)) as any;
 export const AdminModel = (models.Admin ?? model("Admin", adminSchema)) as any;
-export const AdminOtpModel = (models.AdminOtp ?? model("AdminOtp", adminOtpSchema)) as any;
 export const SettingsModel = (models.Settings ?? model("Settings", settingsSchema)) as any;
 export const NewsletterSubscriberModel = models.NewsletterSubscriber ?? model("NewsletterSubscriber", newsletterSchema);

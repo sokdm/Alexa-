@@ -254,6 +254,7 @@
     "unauthorized": "Your session expired. Please sign in again.",
     "server": "Something went wrong. Please try again.",
     "loginFailed": "Incorrect email or password.",
+    "adminAuthNotConfigured": "Admin email and password are not configured on the server.",
     "otpInvalid": "That verification code is invalid or expired. Request a new one and try again.",
     "otpWait": "Please wait one minute before requesting another code.",
     "mail": "We could not send the verification email. Check the email service settings and try again.",

@@ -254,6 +254,7 @@
     "unauthorized": "Tu sesión expiró. Inicia sesión de nuevo.",
     "server": "Algo salió mal. Intenta de nuevo.",
     "loginFailed": "Correo o contraseña incorrectos.",
+    "adminAuthNotConfigured": "El correo y la contraseña de administrador no están configurados en el servidor.",
     "otpInvalid": "El código no es válido o venció. Solicita uno nuevo e inténtalo otra vez.",
     "otpWait": "Espera un minuto antes de solicitar otro código.",
     "mail": "No pudimos enviar el correo de verificación. Revisa la configuración del servicio de correo e inténtalo otra vez.",
