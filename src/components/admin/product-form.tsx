@@ -65,10 +65,14 @@ const inputClass =
   "w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-magenta";
 const labelClass = "text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ink/60";
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+function Card({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  const { t } = useI18n();
   return (
     <section className="space-y-5 rounded-[1.5rem] border border-ink/10 bg-white p-6 shadow-sm">
-      <h2 className="font-display text-xl text-ink">{title}</h2>
+      <div>
+        <h2 className="font-display text-xl text-ink">{title}</h2>
+        {description ? <p className="mt-1 text-sm leading-relaxed text-ink/55">{t(description)}</p> : null}
+      </div>
       {children}
     </section>
   );
@@ -304,14 +308,18 @@ export function ProductForm({ productId }: { productId?: string }) {
         </div>
       </div>
 
+      <div className="mb-1 rounded-2xl border border-magenta/15 bg-magenta/5 px-5 py-4 text-sm leading-relaxed text-ink/70">
+        {t("admin.form.startHint")}
+      </div>
+
       <div className="grid gap-8 xl:grid-cols-[1fr_380px]">
         <div className="space-y-8">
-          <Card title={t("admin.form.sectionInfo")}>
+          <Card title={t("admin.form.sectionInfo")} description="admin.form.sectionInfoHint">
             <div className="grid gap-5 md:grid-cols-2">
-              <FieldShell id="p-nameEs" label={t("admin.form.nameEs")} error={errors.nameEs}>
+              <FieldShell id="p-nameEs" label={t("admin.form.nameEs")} hint={t("admin.form.nameEsHint")} error={errors.nameEs}>
                 <input id="p-nameEs" className={cn(inputClass, errors.nameEs && "border-red-400")} value={form.nameEs} onChange={(e) => update("nameEs", e.target.value)} />
               </FieldShell>
-              <FieldShell id="p-nameEn" label={t("admin.form.nameEn")} error={errors.nameEn}>
+              <FieldShell id="p-nameEn" label={t("admin.form.nameEn")} hint={t("admin.form.nameEnHint")} error={errors.nameEn}>
                 <input id="p-nameEn" className={cn(inputClass, errors.nameEn && "border-red-400")} value={form.nameEn} onChange={(e) => update("nameEn", e.target.value)} />
               </FieldShell>
               <FieldShell id="p-descEs" label={t("admin.form.descEs")} error={errors.descriptionEs}>
@@ -330,27 +338,27 @@ export function ProductForm({ productId }: { productId?: string }) {
                   ))}
                 </select>
               </FieldShell>
-              <FieldShell id="p-sku" label={t("admin.form.sku")} error={errors.sku}>
+              <FieldShell id="p-sku" label={t("admin.form.sku")} hint={t("admin.form.skuHint")} error={errors.sku}>
                 <input id="p-sku" className={cn(inputClass, errors.sku && "border-red-400")} value={form.sku} onChange={(e) => update("sku", e.target.value)} />
               </FieldShell>
             </div>
           </Card>
 
-          <Card title={t("admin.form.sectionPricing")}>
+          <Card title={t("admin.form.sectionPricing")} description="admin.form.sectionPricingHint">
             <div className="grid gap-5 md:grid-cols-3">
-              <FieldShell id="p-price" label={t("admin.form.price")} error={errors.price}>
+              <FieldShell id="p-price" label={t("admin.form.price")} hint={t("admin.form.priceHint")} error={errors.price}>
                 <input id="p-price" inputMode="decimal" className={cn(inputClass, errors.price && "border-red-400")} value={form.price} onChange={(e) => update("price", e.target.value)} />
               </FieldShell>
               <FieldShell id="p-compare" label={t("admin.form.comparePrice")} error={errors.comparePrice} hint={t("admin.form.comparePriceHint")}>
                 <input id="p-compare" inputMode="decimal" className={cn(inputClass, errors.comparePrice && "border-red-400")} value={form.comparePrice} onChange={(e) => update("comparePrice", e.target.value)} />
               </FieldShell>
-              <FieldShell id="p-stock" label={t("admin.form.stockQty")} error={errors.stockQuantity}>
+              <FieldShell id="p-stock" label={t("admin.form.stockQty")} hint={t("admin.form.stockQtyHint")} error={errors.stockQuantity}>
                 <input id="p-stock" inputMode="numeric" className={cn(inputClass, errors.stockQuantity && "border-red-400")} value={form.stockQuantity} onChange={(e) => update("stockQuantity", e.target.value)} />
               </FieldShell>
             </div>
           </Card>
 
-          <Card title={t("admin.form.sectionVariants")}>
+          <Card title={t("admin.form.sectionVariants")} description="admin.form.sectionVariantsHint">
             <div className="space-y-2">
               <p className={labelClass}>{t("admin.form.sizes")}</p>
               <div className="flex flex-wrap gap-2">
@@ -380,7 +388,7 @@ export function ProductForm({ productId }: { productId?: string }) {
         </div>
 
         <div className="space-y-8">
-          <Card title={t("admin.form.sectionStatus")}>
+          <Card title={t("admin.form.sectionStatus")} description="admin.form.sectionStatusHint">
             <div className="flex items-center justify-between gap-4 rounded-2xl bg-ivory p-4">
               <span className={labelClass}>{t("admin.form.computedStatus")}</span>
               <StockBadge status={computedStatus} />
@@ -396,7 +404,7 @@ export function ProductForm({ productId }: { productId?: string }) {
             </FieldShell>
           </Card>
 
-          <Card title={t("admin.form.images")}>
+          <Card title={t("admin.form.images")} description="admin.form.imagesHint">
             <div
               role="button"
               tabIndex={0}
@@ -471,7 +479,7 @@ export function ProductForm({ productId }: { productId?: string }) {
             {errors.images ? <p className="text-xs text-red-600">{t(errors.images)}</p> : null}
           </Card>
 
-          <Card title={t("admin.form.sectionVisibility")}>
+          <Card title={t("admin.form.sectionVisibility")} description="admin.form.sectionVisibilityHint">
             <label className="flex items-center justify-between gap-4 rounded-2xl bg-ivory p-4 text-sm font-medium text-ink">
               {t("admin.form.featured")}
               <input type="checkbox" checked={form.featured} onChange={(e) => update("featured", e.target.checked)} className="h-5 w-5 accent-magenta" />
